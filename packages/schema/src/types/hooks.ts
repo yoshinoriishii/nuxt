@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http'
 import type { Http2SecureServer } from 'node:http2'
 import type { Server as HttpsServer } from 'node:https'
+import type { Route, RouteMetadataExtension } from 'fetchdts/compiler'
 import type { TSConfig } from 'pkg-types'
 import type { ViteDevServer } from 'vite'
 import type { Unimport } from 'unimport'
@@ -18,6 +19,8 @@ import type { Nuxt, NuxtApp, ResolvedNuxtTemplate } from './nuxt.ts'
 import type { ModuleMeta } from './module.ts'
 import type { ServerEventHandler, ServerRequestTypes, ServerRouteHandler } from './server.ts'
 import type { NitroConfig, NitroInstance, RouteRuleConfig } from './nitro.ts'
+
+type CustomRouteTypeFields = Partial<Record<`${Extract<keyof RouteMetadataExtension, string>}Type`, string>>
 
 export type HookResult = Promise<void> | void
 
@@ -288,9 +291,18 @@ export interface NuxtHooks {
    * @param routes Array of route handlers to be extended
    * @param context Object the builder can extend
    * @param context.requestTypes How the builder's types read a handler's validated request shapes and response
+   * @param context.typeMetadata Type expressions for existing server routes. Nuxt applies them
+   * after all callbacks finish. Omit `route` to match every route serving the method.
    * @returns Promise
    */
-  'server:routes': (routes: ServerRouteHandler[], context: { requestTypes?: ServerRequestTypes }) => HookResult
+  'server:routes': (routes: ServerRouteHandler[], context: {
+    requestTypes?: ServerRequestTypes
+    typeMetadata: {
+      route?: string
+      method: Exclude<keyof NonNullable<Route['metadata']>, 'ALL'>
+      fields: CustomRouteTypeFields
+    }[]
+  }) => HookResult
   /**
    * Called when the dev middleware is being registered on the server builder's dev server.
    * @param handler the Vite or Webpack event handler

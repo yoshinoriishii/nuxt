@@ -43,7 +43,7 @@ export function setupTypes (nuxt: Nuxt) {
     getContents: async ({ app, nuxt }) => {
       // handler specifiers are relative to the emitted file, at the root of the build directory
       const emittedFrom = nuxt.options.buildDir
-      const { routes, requestTypes } = await resolveServerRoutes(nuxt)
+      const { routes, requestTypes, typeMetadata } = await resolveServerRoutes(nuxt)
 
       // under `'isomorphic'` the pages the Vue router serves are part of the route set: nitro does
       // not know about the renderer, so a page's path is otherwise invisible and would be rejected
@@ -53,7 +53,7 @@ export function setupTypes (nuxt: Nuxt) {
         : []
 
       return emitServerRoutesModule({
-        routes: buildServerRoutes(routes, emittedFrom, requestTypes),
+        routes: buildServerRoutes(routes, emittedFrom, requestTypes, typeMetadata),
         pages,
         requestTypes,
         strict: nuxt.options.experimental.strictRouteTypes !== false,

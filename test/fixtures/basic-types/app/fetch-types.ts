@@ -1,8 +1,24 @@
-import type { FetchOptions } from '#app'
+import type { ServerRoutes } from 'nuxt/schema'
+import type { FetchOptions, TypedFetchResolvedMeta } from '#app'
 import type { FetchOptions as OFetchOptions } from 'ofetch'
 import { expectTypeOf } from 'vitest'
 
 export async function probe () {
+  type Post = TypedFetchResolvedMeta<ServerRoutes, '/api/hey', 'POST'>
+  expectTypeOf<Post['cacheKeys']>().toEqualTypeOf<readonly ['articles']>()
+  expectTypeOf<Post['response']>().toEqualTypeOf<{ method: 'post' }>()
+  expectTypeOf<'cacheKeys'>().not.toExtend<keyof TypedFetchResolvedMeta<ServerRoutes, '/api/hey', 'GET'>>()
+  expectTypeOf<TypedFetchResolvedMeta<ServerRoutes, '/api/posts/123', 'GET'>['cacheKeys']>().toEqualTypeOf<readonly ['post']>()
+
+  expectTypeOf<'cacheKeys'>().not.toExtend<keyof TypedFetchResolvedMeta<ServerRoutes, '/api/posts/static', 'GET'>>()
+
+  expectTypeOf<Post['invalidatesCache']>().toEqualTypeOf<true>()
+  type MethodlessPost = TypedFetchResolvedMeta<ServerRoutes, '/api/hello', 'POST'>
+  expectTypeOf<MethodlessPost['invalidatesCache']>().toEqualTypeOf<true>()
+  expectTypeOf<MethodlessPost['response']>().toEqualTypeOf<string>()
+  expectTypeOf<'invalidatesCache'>().not.toExtend<keyof TypedFetchResolvedMeta<ServerRoutes, '/api/hello', 'GET'>>()
+  expectTypeOf<TypedFetchResolvedMeta<ServerRoutes, '/api/posts/static', 'POST'>>().toBeNever()
+
   // a route the fixture serves
   const hello = await $fetch('/api/hello')
   expectTypeOf(hello).toEqualTypeOf<string>()

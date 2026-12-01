@@ -35,6 +35,7 @@
     "test:attw": "node ../../scripts/test-attw.ts"
   },
   "dependencies": {
+    "fetchdts": "catalog:build",
     "pkg-types": "catalog:build"
   },
   "devDependencies": {

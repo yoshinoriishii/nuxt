@@ -3,6 +3,13 @@
 import { addTypeTemplate, installModule } from 'nuxt/kit'
 import { typescriptBundlerResolution, withMatrix } from '../../matrix.ts'
 
+declare module 'fetchdts/compiler' {
+  interface RouteMetadataExtension {
+    cacheKeys: unknown
+    invalidatesCache: unknown
+  }
+}
+
 export default withMatrix({
   extends: [
     './extends/node_modules/foo',
@@ -37,6 +44,13 @@ export default withMatrix({
       },
     ],
     function (_options, nuxt) {
+      nuxt.hook('server:routes', (_routes, { typeMetadata }) => {
+        typeMetadata.push(
+          { route: '/api/hey', method: 'POST', fields: { cacheKeysType: 'readonly ["articles"]' } },
+          { route: '/api/posts/:id', method: 'GET', fields: { cacheKeysType: 'readonly ["post"]' } },
+          { method: 'POST', fields: { invalidatesCacheType: 'true' } },
+        )
+      })
       nuxt.hook('pages:extend', (pages) => {
         pages.push({
           name: 'internal-async-parent',
