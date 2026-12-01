@@ -291,18 +291,18 @@ export interface NuxtHooks {
    * @param routes Array of route handlers to be extended
    * @param context Object the builder can extend
    * @param context.requestTypes How the builder's types read a handler's validated request shapes and response
+   * @param context.typeMetadata Type expressions for existing server routes. Nuxt applies them
+   * after all callbacks finish. Omit `route` to match every route serving the method.
    * @returns Promise
    */
-  'server:routes': (routes: ServerRouteHandler[], context: { requestTypes?: ServerRequestTypes }) => HookResult
-  /**
-   * Called after the server builder's routes have been grouped and before their types are emitted.
-   * A module can set a registered fetchdts metadata field (as TypeScript source) on an existing
-   * method. Paths that the router cannot distinguish share one entry.
-   */
-  'server:routeTypes': (routes: ReadonlyArray<{
-    readonly paths: readonly string[]
-    readonly metadata: { readonly [M in keyof NonNullable<Route['metadata']>]?: CustomRouteTypeFields }
-  }>) => HookResult
+  'server:routes': (routes: ServerRouteHandler[], context: {
+    requestTypes?: ServerRequestTypes
+    typeMetadata: {
+      route?: string
+      method: Exclude<keyof NonNullable<Route['metadata']>, 'ALL'>
+      fields: CustomRouteTypeFields
+    }[]
+  }) => HookResult
   /**
    * Called when the dev middleware is being registered on the server builder's dev server.
    * @param handler the Vite or Webpack event handler

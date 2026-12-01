@@ -1,7 +1,7 @@
 import { relative } from 'pathe'
 import { compileRoutes } from 'fetchdts/compiler'
 import type { Route } from 'fetchdts/compiler'
-import type { Nuxt, NuxtPage, ServerRequestTypes, ServerRouteHandler, ServerRouteSegment } from 'nuxt/schema'
+import type { Nuxt, NuxtHooks, NuxtPage, ServerRequestTypes, ServerRouteHandler, ServerRouteSegment } from 'nuxt/schema'
 
 /** The key used for handlers that answer every method, rather than one in particular. */
 export const ALL_METHODS = 'default'
@@ -98,7 +98,9 @@ function methodKey (method: string) {
  * only known at runtime to the union of the static siblings it could have matched, and matches a
  * catch-all against its own prefix. None of that is Nuxt's to compute.
  */
-export function buildServerRoutes (routes: ServerRouteInfo[], typesDir: string, requestTypes?: ServerRequestTypes) {
+type ServerRoutesContext = Parameters<NuxtHooks['server:routes']>[1]
+
+export function buildServerRoutes (routes: ServerRouteInfo[], typesDir: string, requestTypes?: ServerRequestTypes, typeMetadata: ServerRoutesContext['typeMetadata'] = []): Route[] {
   return routes.map((route) => {
     const metadata: Route['metadata'] = {}
     for (const [method, handlers] of Object.entries(route.handlers)) {
@@ -111,7 +113,23 @@ export function buildServerRoutes (routes: ServerRouteInfo[], typesDir: string, 
         ...handler && requestTypes?.headers ? { headersType: `${requestTypes.headers}<${handler}>` } : {},
       }
     }
-    return { paths: route.routes, segments: route.segments, metadata }
+    for (const { route: pattern, method, fields } of typeMetadata) {
+      if (pattern !== undefined && !route.routes.includes(pattern)) { continue }
+      const existing = metadata[method] ?? metadata.ALL
+      if (!existing) { continue }
+
+      // A method projected from ALL still has the fallback handler's request and response types.
+      const entry = metadata[method] ??= { ...existing }
+      for (const [key, value] of Object.entries(fields)) {
+        const field = key as keyof typeof entry
+        if (value === undefined) { continue }
+        if (entry[field] !== undefined && entry[field] !== value) {
+          throw new Error(`Conflicting type metadata for ${method} ${route.routes.join(', ')}: ${key}`)
+        }
+        entry[field] = value as string
+      }
+    }
+    return { segments: route.segments, metadata }
   })
 }
 
@@ -122,11 +140,11 @@ export function buildServerRoutes (routes: ServerRouteInfo[], typesDir: string, 
  * segments a pattern resolves to are its router's to decide. Without a builder that answers
  * `server:routes` there are no routes to type.
  */
-export async function resolveServerRoutes (nuxt: Nuxt): Promise<{ routes: ServerRouteInfo[], requestTypes?: ServerRequestTypes }> {
+export async function resolveServerRoutes (nuxt: Nuxt): Promise<{ routes: ServerRouteInfo[] } & ServerRoutesContext> {
   const handlers: ServerRouteHandler[] = []
-  const context: { requestTypes?: ServerRequestTypes } = {}
+  const context: ServerRoutesContext = { typeMetadata: [] }
   await nuxt.callHook('server:routes', handlers, context)
-  return { routes: collectServerRoutes(handlers), requestTypes: context.requestTypes }
+  return { routes: collectServerRoutes(handlers), ...context }
 }
 
 /**

@@ -12,6 +12,13 @@ export async function probe () {
 
   expectTypeOf<'cacheKeys'>().not.toExtend<keyof TypedFetchResolvedMeta<ServerRoutes, '/api/posts/static', 'GET'>>()
 
+  expectTypeOf<Post['invalidatesCache']>().toEqualTypeOf<true>()
+  type MethodlessPost = TypedFetchResolvedMeta<ServerRoutes, '/api/hello', 'POST'>
+  expectTypeOf<MethodlessPost['invalidatesCache']>().toEqualTypeOf<true>()
+  expectTypeOf<MethodlessPost['response']>().toEqualTypeOf<string>()
+  expectTypeOf<'invalidatesCache'>().not.toExtend<keyof TypedFetchResolvedMeta<ServerRoutes, '/api/hello', 'GET'>>()
+  expectTypeOf<TypedFetchResolvedMeta<ServerRoutes, '/api/posts/static', 'POST'>>().toBeNever()
+
   // a route the fixture serves
   const hello = await $fetch('/api/hello')
   expectTypeOf(hello).toEqualTypeOf<string>()

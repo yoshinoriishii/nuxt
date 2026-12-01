@@ -6,6 +6,7 @@ import { typescriptBundlerResolution, withMatrix } from '../../matrix.ts'
 declare module 'fetchdts/compiler' {
   interface RouteMetadataExtension {
     cacheKeys: unknown
+    invalidatesCache: unknown
   }
 }
 
@@ -43,15 +44,12 @@ export default withMatrix({
       },
     ],
     function (_options, nuxt) {
-      nuxt.hook('server:routeTypes', (routes) => {
-        for (const { paths, metadata } of routes) {
-          if (paths.includes('/api/hey') && metadata.POST) {
-            metadata.POST.cacheKeysType = 'readonly ["articles"]'
-          }
-          if (paths.includes('/api/posts/:id') && metadata.GET) {
-            metadata.GET.cacheKeysType = 'readonly ["post"]'
-          }
-        }
+      nuxt.hook('server:routes', (_routes, { typeMetadata }) => {
+        typeMetadata.push(
+          { route: '/api/hey', method: 'POST', fields: { cacheKeysType: 'readonly ["articles"]' } },
+          { route: '/api/posts/:id', method: 'GET', fields: { cacheKeysType: 'readonly ["post"]' } },
+          { method: 'POST', fields: { invalidatesCacheType: 'true' } },
+        )
       })
       nuxt.hook('pages:extend', (pages) => {
         pages.push({
