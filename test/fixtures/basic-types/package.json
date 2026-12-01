@@ -7,6 +7,7 @@
     "test:types": "nuxt prepare && npx vue-tsc -b --noEmit"
   },
   "dependencies": {
+    "fetchdts": "catalog:build",
     "hook-augmenting-module": "workspace:*",
     "nuxt": "workspace:*",
     "ofetch": "catalog:app-runtime",

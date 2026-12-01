@@ -52,8 +52,10 @@ export function setupTypes (nuxt: Nuxt) {
             .map(route => ({ ...route, metadata: { GET: { responseType: 'string' } } }))
         : []
 
+      const serverRoutes = buildServerRoutes(routes, emittedFrom, requestTypes)
+      await nuxt.callHook('server:routeTypes', serverRoutes)
       return emitServerRoutesModule({
-        routes: buildServerRoutes(routes, emittedFrom, requestTypes),
+        routes: serverRoutes,
         pages,
         requestTypes,
         strict: nuxt.options.experimental.strictRouteTypes !== false,

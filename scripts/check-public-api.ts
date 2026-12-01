@@ -67,6 +67,8 @@ const entrypoints: Record<string, PublicEntrypoint> = {
       'chokidar',
       'compatx',
       'unctx/transform',
+      // The server route hook uses the compiler's augmentable metadata registry.
+      'fetchdts/compiler',
       'h3',
       // `TSConfig` models `tsconfig.json`, which is TypeScript's format rather than Nuxt's.
       'pkg-types',

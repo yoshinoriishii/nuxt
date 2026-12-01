@@ -1,6 +1,7 @@
 import type { Server as HttpServer } from 'node:http'
 import type { Http2SecureServer } from 'node:http2'
 import type { Server as HttpsServer } from 'node:https'
+import type { Route, RouteMetadataExtension } from 'fetchdts/compiler'
 import type { TSConfig } from 'pkg-types'
 import type { ViteDevServer } from 'vite'
 import type { Unimport } from 'unimport'
@@ -18,6 +19,8 @@ import type { Nuxt, NuxtApp, ResolvedNuxtTemplate } from './nuxt.ts'
 import type { ModuleMeta } from './module.ts'
 import type { ServerEventHandler, ServerRequestTypes, ServerRouteHandler } from './server.ts'
 import type { NitroConfig, NitroInstance, RouteRuleConfig } from './nitro.ts'
+
+type CustomRouteTypeFields = Partial<Record<`${Extract<keyof RouteMetadataExtension, string>}Type`, string>>
 
 export type HookResult = Promise<void> | void
 
@@ -291,6 +294,15 @@ export interface NuxtHooks {
    * @returns Promise
    */
   'server:routes': (routes: ServerRouteHandler[], context: { requestTypes?: ServerRequestTypes }) => HookResult
+  /**
+   * Called after the server builder's routes have been grouped and before their types are emitted.
+   * A module can set a registered fetchdts metadata field (as TypeScript source) on an existing
+   * method. Paths that the router cannot distinguish share one entry.
+   */
+  'server:routeTypes': (routes: ReadonlyArray<{
+    readonly paths: readonly string[]
+    readonly metadata: { readonly [M in keyof NonNullable<Route['metadata']>]?: CustomRouteTypeFields }
+  }>) => HookResult
   /**
    * Called when the dev middleware is being registered on the server builder's dev server.
    * @param handler the Vite or Webpack event handler

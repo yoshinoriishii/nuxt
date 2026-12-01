@@ -98,7 +98,7 @@ function methodKey (method: string) {
  * only known at runtime to the union of the static siblings it could have matched, and matches a
  * catch-all against its own prefix. None of that is Nuxt's to compute.
  */
-export function buildServerRoutes (routes: ServerRouteInfo[], typesDir: string, requestTypes?: ServerRequestTypes): Route[] {
+export function buildServerRoutes (routes: ServerRouteInfo[], typesDir: string, requestTypes?: ServerRequestTypes) {
   return routes.map((route) => {
     const metadata: Route['metadata'] = {}
     for (const [method, handlers] of Object.entries(route.handlers)) {
@@ -111,7 +111,7 @@ export function buildServerRoutes (routes: ServerRouteInfo[], typesDir: string, 
         ...handler && requestTypes?.headers ? { headersType: `${requestTypes.headers}<${handler}>` } : {},
       }
     }
-    return { segments: route.segments, metadata }
+    return { paths: route.routes, segments: route.segments, metadata }
   })
 }
 
